@@ -7,34 +7,52 @@ export {Md5, md5_hash}
 
 State = (U32, U32, U32, U32)
 
-# The MD5 digest of `message`: its 16 bytes, the four state words each
-# least significant byte first, as RFC 1321 writes them. `Str.hex` shows
-# them as the usual 32 hex digits. MD5 is broken for security; use it only
-# as a checksum.
+# Computes the MD5 digest of the bytes.
+#
+# The digest is 16 bytes: the four state words, each least significant byte
+# first, as RFC 1321 writes them. `Str.hex` shows them as the usual 32 hex
+# digits. MD5 is broken for security, so use it only where a format requires
+# it. Takes time proportional to the message's length. See also `Md5`, which
+# takes the message a piece at a time.
 md5_hash : List(U8) -> List(U8)
 md5_hash(message) -> Md5.empty.update(message).digest()
+expect Str.hex(md5_hash("abc".to_utf8())) == "900150983cd24fb0d6963f7d28e17f72"
+expect md5_hash([]).len() == 16
 
-# Incremental hashing keeps the chaining state and up to 63 pending bytes.
+# An MD5 computation in progress, given its message a piece at a time.
+#
+# It holds the chaining state and up to 63 bytes not yet hashed, so a message
+# of any length is hashed in constant space.
 Md5 : (State, List(U8), Nat).(
-  # The state before any bytes have been hashed.
+  # The computation before any bytes are given.
   empty : Md5
   empty = (
     initial = (0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476)
     Md5((initial, [], 0))
   )
 
+  # Returns the computation with the bytes added to the end of its message.
+  #
+  # The pieces may split the message anywhere: the digest is the one of the
+  # whole message. Takes time proportional to the piece's length.
   update : (Md5, List(U8)) -> Md5
   update(Md5((state, pending, length)), chunk) -> (
     (next, tail) = update_blocks(state, pending, chunk)
     Md5((next, tail, length + chunk.len()))
   )
+  expect Md5.empty.update("ab".to_utf8()).update("c".to_utf8()).digest() == md5_hash("abc".to_utf8())
 
+  # Returns the digest of the message given so far.
+  #
+  # The computation is a value, so more bytes may still be added to it
+  # afterwards. See also `md5_hash`.
   digest : Md5 -> List(U8)
   digest(Md5((state, tail, length))) -> (
     (done, _) = blocks(state, padded(tail, length))
     (a, b, c, d) = done
     [a, b, c, d].flat_map(word_bytes)
   )
+  expect Str.hex(Md5.empty.digest()) == "d41d8cd98f00b204e9800998ecf8427e"
 )
 
 # Fill a pending block from the front of the new chunk. The rest of the
