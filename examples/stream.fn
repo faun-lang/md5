@@ -1,0 +1,35 @@
+# Prints the MD5 of standard input, read 64 KiB at a time, so a file of any
+# size is hashed without holding it all.
+
+package {
+  uses: {
+    md5: "../src/md5"
+  }
+}
+
+import std.host {Host}
+import md5 {Md5, md5_hash}
+
+# Each piece read is added to the computation; at the end of the input, its
+# digest is printed.
+hash! : (Host, Md5) => []
+hash!(host, hasher) -> (
+  read = host.stdin.read!(65536)
+  read is Ok(chunk) else return host.exit!(1)
+  if chunk is Data(bytes) then hash!(host, hasher.update(bytes))
+  else (
+    wrote = host.println!(Str.hex(hasher.digest()))
+    host.exit!(if wrote.is_ok() then 0 else 1)
+  )
+)
+
+# Pieces of any size give the digest of the whole input.
+expect (
+  pieces = ["The quick brown ", "fox jumps over ", "the lazy dog"]
+  whole = pieces.join("").to_utf8()
+  pieces.fold(Md5.empty, |hasher, piece| hasher.update(piece.to_utf8())).digest()
+    == md5_hash(whole)
+)
+
+main! : Host => []
+main!(host) -> hash!(host, Md5.empty)
