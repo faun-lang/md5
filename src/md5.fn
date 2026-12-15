@@ -86,7 +86,7 @@ word_bytes(word) -> (
 padded : (List(U8), Nat) -> List(U8)
 padded(tail, length) -> (
   zeroes = (119 - length % 64) % 64
-  [*tail, 0x80, *List.repeat(0, zeroes), *length_bytes(U64.of_nat(length * 8))]
+  [*tail, 0x80, *List.repeat(0, zeroes), *length_bytes(U64.wrap(length * 8))]
 )
 
 length_bytes : U64 -> List(U8)
@@ -163,7 +163,7 @@ expect (
 )
 
 expect (
-  input = List.range(257).map(U8.of_nat)
+  input = List.range(257).map(U8.wrap)
   expected = md5_hash(input)
   [0, 1, 55, 56, 63, 64, 65, 127, 128, 129, 256, 257].all(|n|
     Md5.empty.update(input.take(n)).update(input.drop(n)).digest() == expected)
