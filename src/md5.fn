@@ -151,15 +151,15 @@ expect block_words([0, 1, 2, 3, 0x80, 0x90, 0xa0, 0xb0]) == [0x03020100, 0xb0a09
 # boundary and so takes two blocks.
 expect Str.hex(md5_hash("".to_utf8())) == "d41d8cd98f00b204e9800998ecf8427e"
 expect Str.hex(md5_hash("abc".to_utf8())) == "900150983cd24fb0d6963f7d28e17f72"
-expect Str.hex(md5_hash("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789".to_utf8()))
-  == "d174ab98d277d9f5a5611c2c9f419d9f"
+expect Str.hex(md5_hash("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789".to_utf8())) ==
+  "d174ab98d277d9f5a5611c2c9f419d9f"
 
 # Split updates may end anywhere in a block, and a digest can be taken
 # while the same prefix is still in use.
 expect (
   prefix = Md5.empty.update("a".to_utf8())
-  Str.hex(prefix.digest()) == "0cc175b9c0f1b6a831c399e269772661"
-    & Str.hex(prefix.update([]).update("bc".to_utf8()).digest()) == "900150983cd24fb0d6963f7d28e17f72"
+  Str.hex(prefix.digest()) == "0cc175b9c0f1b6a831c399e269772661" &
+    Str.hex(prefix.update([]).update("bc".to_utf8()).digest()) == "900150983cd24fb0d6963f7d28e17f72"
 )
 
 expect (

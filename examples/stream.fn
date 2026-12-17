@@ -27,8 +27,8 @@ hash!(host, hasher) -> (
 expect (
   pieces = ["The quick brown ", "fox jumps over ", "the lazy dog"]
   whole = pieces.join("").to_utf8()
-  pieces.fold(Md5.empty, |hasher, piece| hasher.update(piece.to_utf8())).digest()
-    == md5_hash(whole)
+  pieces.fold(Md5.empty, |hasher, piece| hasher.update(piece.to_utf8())).digest() ==
+    md5_hash(whole)
 )
 
 main! : Host => []
