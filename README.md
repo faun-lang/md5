@@ -10,8 +10,8 @@ import md5 {Md5, md5_hash}
 expect Str.hex(md5_hash("abc".to_utf8())) == "900150983cd24fb0d6963f7d28e17f72"
 
 # The same digest, given the message a piece at a time.
-expect Md5.empty.update("ab".to_utf8()).update("c".to_utf8()).digest()
-  == md5_hash("abc".to_utf8())
+expect Md5.empty.update("ab".to_utf8()).update("c".to_utf8()).digest() ==
+  md5_hash("abc".to_utf8())
 ```
 
 Use MD5 only for compatibility with formats that require it. It cannot
