@@ -17,7 +17,7 @@ State = (U32, U32, U32, U32)
 md5_hash : List(U8) -> List(U8)
 md5_hash(message) -> Md5.empty.update(message).digest()
 expect Str.hex(md5_hash("abc".to_utf8())) == "900150983cd24fb0d6963f7d28e17f72"
-expect md5_hash([]).len() == 16
+expect md5_hash([]).size() == 16
 
 # An MD5 computation in progress, given its message a piece at a time.
 #
@@ -38,7 +38,7 @@ Md5 : (State, List(U8), Nat).(
   update : (Md5, List(U8)) -> Md5
   update(Md5((state, pending, length)), chunk) -> (
     (next, tail) = update_blocks(state, pending, chunk)
-    Md5((next, tail, length + chunk.len()))
+    Md5((next, tail, length + chunk.size()))
   )
   expect Md5.empty.update("ab".to_utf8()).update("c".to_utf8()).digest() == md5_hash("abc".to_utf8())
 
@@ -60,10 +60,10 @@ Md5 : (State, List(U8), Nat).(
 update_blocks : (State, List(U8), List(U8)) -> (State, List(U8))
 update_blocks(state, [], chunk) -> blocks(state, chunk)
 update_blocks(state, pending, chunk) -> (
-  needed = 64 - pending.len()
-  if chunk.len() < needed then (state, pending.concat(chunk))
+  needed = 64 - pending.size()
+  if chunk.size() < needed then (state, pending.concat(chunk))
   else (
-    first = pending.concat(chunk.take(needed))
+    first = pending.concat(chunk.keep(needed))
     blocks(compress(state, first), chunk.drop(needed))
   )
 )
@@ -71,8 +71,8 @@ update_blocks(state, pending, chunk) -> (
 # Walk complete blocks through slices. Keep the final partial block for
 # the next update or for padding at the end of the message.
 blocks : (State, List(U8)) -> (State, List(U8))
-blocks(state, bytes) if bytes.len() >= 64 then
-  blocks(compress(state, bytes.take(64)), bytes.drop(64))
+blocks(state, bytes) if bytes.size() >= 64 then
+  blocks(compress(state, bytes.keep(64)), bytes.drop(64))
 blocks(state, []) -> (state, [])
 blocks(state, tail) -> (state, tail)
 
@@ -98,7 +98,7 @@ length_bytes(bits) -> (
 compress : (State, List(U8)) -> State
 compress(start is (a, b, c, d), block) -> (
   words = block_words(block)
-  (a2, b2, c2, d2) = steps.enumerate().fold(start, |state, step| round(words, state, step))
+  (a2, b2, c2, d2) = steps.with_index().fold(start, |state, step| round(words, state, step))
   (a + a2, b + b2, c + c2, d + d2)
 )
 
@@ -166,5 +166,5 @@ expect (
   input = List.range(257).map(U8.wrap)
   expected = md5_hash(input)
   [0, 1, 55, 56, 63, 64, 65, 127, 128, 129, 256, 257].all(|n|
-    Md5.empty.update(input.take(n)).update(input.drop(n)).digest() == expected)
+    Md5.empty.update(input.keep(n)).update(input.drop(n)).digest() == expected)
 )
