@@ -7,7 +7,7 @@ package {
   }
 }
 
-import std.host {Host}
+import faun.host {Host}
 import md5 {Md5, md5_hash}
 
 # Each piece read is added to the computation; at the end of the input, its
